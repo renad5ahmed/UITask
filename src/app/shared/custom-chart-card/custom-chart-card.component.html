@@ -1,0 +1,69 @@
+<p-card styleClass="border-round-xl shadow-1 h-full">
+      <div class="flex flex-column mb-0">
+
+        <!-- Header -->
+        <div class="flex flex-row justify-content-between mb-4">
+          <div class="flex flex-column gap-1">
+            <div class="text-900 font-semibold text-md">{{ title }}</div>
+            <div class="text-gray-400 text-sm">{{ subtitle }}</div>
+          </div>
+
+          <p-button
+            *ngIf="hasButton"
+            icon="pi pi-ellipsis-v"
+            severity="secondary"
+            size="small"
+            styleClass="p-1 px-0"
+            [outlined]="true"
+          >
+          </p-button>
+        </div>
+
+        <!-- Body -->
+        <div class="grid align-items-center flex-1">
+          <!-- Donut -->
+          <div class="col-5">
+            <div class="flex justify-content-center">
+              <app-donut-chart
+                [segments]="segments"
+                [size]="size"
+                [centerValue]="centerValue"
+                [centerLabel]="centerLabel">
+              </app-donut-chart>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="col-7">
+            <div class="flex flex-column gap-2">
+              <div class="flex align-items-center justify-content-between"
+                   *ngFor="let item of legend">
+                <div class="flex align-items-center gap-2">
+                  <span class="border-circle"
+                        [ngStyle]="{ width:'10px', height:'10px', background: item.color }"></span>
+
+                  <div class="text-600 text-sm">
+                    {{ item.label }}
+                    <span *ngIf="item.subLabel" class="text-400">
+                      {{ item.subLabel }}
+                    </span>
+                  </div>
+                </div>
+
+                <span class="text-900 font-semibold text-sm">{{ item.value }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div *ngIf="footerText"
+             class="flex justify-content-between align-items-center pt-3 mt-2 border-top-1 border-100">
+          <div class="text-700 text-sm">{{ footerText }}</div>
+          <a class="text-primary text-sm font-medium cursor-pointer">
+            List View <span class="ml-1">›</span>
+          </a>
+        </div>
+
+      </div>
+    </p-card>

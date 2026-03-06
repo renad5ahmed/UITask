@@ -1,0 +1,15 @@
+ <div class="donut-wrapper" [style.width.px]="size" [style.height.px]="size">
+
+      <p-chart
+        type="doughnut"
+        [data]="data()"
+        [options]="options"
+        [style]="{width:'100%'}">
+      </p-chart>
+
+      <div class="donut-center">
+        <div class="donut-value">{{ centerValue }}</div>
+        <div class="donut-label">{{ centerLabel }}</div>
+      </div>
+
+    </div>

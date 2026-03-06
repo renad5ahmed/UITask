@@ -1,1 +1,31 @@
-/* You can add global styles to this file, and also import other style files */
+.p-tag.p-tag-success{
+  background: #dcfce7 !important;
+  color: #15803d !important;
+}
+.p-tag.p-tag-danger{
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+.p-tag.p-tag-warning{
+  background: #FEF9C3 !important;
+  color: #A16207 !important;
+
+}
+
+/* pill shape like screenshot */
+.p-tag{
+  border-radius: 999px !important;
+  padding: .25rem .6rem !important;
+  font-weight: 700;
+    border: 0 !important;
+}
+
+.p-card .p-card-body {
+  padding: 1rem;
+}
+.p-card .p-card-content {
+  padding: 0;
+}
+.custom-chart-card {
+  min-height: 100px;
+}

@@ -1,0 +1,17 @@
+
+    <p-card styleClass="border-round-xl shadow-1">
+      <div class="flex flex-row justify-content-between">
+        <div class="flex flex-column gap-1">
+          <div class="text-900 font-semibold text-lg">Temperature Trend</div>
+          <div class="text-500 text-sm">Avg. reading across all online rooms · Last 7 days</div>
+        </div>
+
+        <p-button icon="pi pi-ellipsis-v"
+                  severity="secondary"
+                  [outlined]="true"
+                  styleClass="border-round-lg">
+        </p-button>
+      </div>
+
+      <p-chart type="line" height="240px" [data]="chartData()"></p-chart>
+    </p-card>

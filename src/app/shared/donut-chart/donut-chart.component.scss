@@ -1,0 +1,26 @@
+ .donut-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .donut-center {
+      position: absolute;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-value {
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: #0F172A;
+      line-height: 1;
+    }
+
+    .donut-label {
+      margin-top: .15rem;
+      font-size: .75rem;
+      color: #94A3B8;
+    }

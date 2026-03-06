@@ -1,0 +1,82 @@
+<div class="flex flex-column gap-4">
+  <div class="title flex flex-row justify-content-between align-items-center">
+    <div>Dashboard</div>
+    <div>
+      <p-button label="Add Custom Chart" severity="info" icon="pi pi-plus" styleClass="border-round-xl"
+        [style]="{'background-color': '#1D4ED8'}" />
+    </div>
+  </div>
+  
+  <div class="grid w-100">
+    
+    <div class="col-3">
+      <app-kpi-card title="Total Rooms" [value]="totalRooms()" [style]="{'width':'270px'}" trendType="up"
+        trendText="4.2%" hintText="vs last month" />
+    </div>
+    <div class="col-3">
+      <app-kpi-card title="Online" [value]="onlineRooms()" [style]="{'width':'270px'}" trendType="up" trendText="2.1%"
+        hintText="81% uptime" />
+    </div>
+    <div class="col-3">
+      <app-kpi-card title="Offline" [value]="offlineRooms()" [style]="{'width':'270px '}" trendType="down"
+        trendText="1.8%" hintText="19% of total" />
+    </div>
+    <div class="col-3">
+      <app-kpi-card title="Active Alerts" [value]="12" [style]="{'width':'270px'}" trendText="+3 new"
+        hintText="since yesterday" />
+    </div>
+</div>
+
+    <div class="grid">
+  <div class="col-8">
+    <app-temp-chart [rooms]="rooms()"></app-temp-chart>
+  </div>
+
+  <div class="col-4">
+  <app-custom-chart-card
+  *ngIf="rooms().length"
+  title="Room Status"
+  subtitle="Current snapshot"
+  [segments]="roomStatusSegments()"
+  [legend]="roomStatusLegend()"
+  [centerValue]="onlineRooms()"
+  centerLabel="Online"
+  [footerText]="'kkkkk'"
+  [hasButton]="false">
+</app-custom-chart-card>
+  </div>
+</div>
+
+<div class="flex justify-content-between align-items-center">
+  <div class="flex align-items-center gap-3">
+    <div class="text-900 font-semibold text-lg">Custom Charts</div>
+    <div class="text-500 text-sm">{{ orderedCharts().length }} charts</div>
+    <div class="text-400 text-sm"><i class="pi pi-question-circle" style="font-size: 0.8rem"></i>  Drag cards to reorder · Updates live</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="col-3" *ngFor="let c of orderedCharts()">
+    <app-custom-chart-card
+      [title]="c.name"
+      [subtitle]="'Sensor: ' + (c.sensorType | titlecase) + ' · ' + (computeCounts(c).onlineCount) + ' rooms'"
+      [segments]="toSegments(c)"
+      [legend]="toLegend(c)"
+      [centerValue]="computeCounts(c).onlineCount"
+      centerLabel="rooms"
+      [footerText]="computeCounts(c).onlineCount + ' rooms · Live'"
+      [hasButton]="true">
+    </app-custom-chart-card>
+  </div>
+  <!-- Add card -->
+  <div class="col-3">
+    <p-card styleClass="border-round-xl shadow-0 border-2 border-dashed border-300 text-400">
+      <div class="flex flex-column gap-3 align-items-center justify-content-center text-center p-5">
+        <i class="pi pi-plus" style="font-size: 1.25rem;"></i>
+        <div class="font-medium">Add Custom Chart</div>
+        <div class="text-sm">Configure sensor, rooms & ranges</div>
+      </div>
+    </p-card>
+  </div>
+  </div>
+</div>

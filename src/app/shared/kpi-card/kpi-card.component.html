@@ -1,0 +1,22 @@
+<p-card styleClass="border-round-xl shadow-1 p-0">
+  <div class="flex flex-column gap-3">
+    <div class="text-500 text-xs font-bold" style="letter-spacing: .06em;">
+      {{ title | uppercase }}
+    </div>
+
+    <div class="text-900 font-bold" style="font-size: 2rem; line-height: 1;">
+      {{ value }}
+    </div>
+
+    <div class="flex align-items-center gap-2">
+      <p-tag
+        [severity]="tagSeverity"
+        [icon]="trendIcon"
+        [value]="trendText"
+        styleClass="border-round-xl px-2 py-1">
+      </p-tag>
+
+      <span *ngIf="hintText" class="text-gray-400 text-sm" >{{ hintText }}</span>
+    </div>
+  </div>
+</p-card>

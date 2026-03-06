@@ -1,0 +1,24 @@
+<aside class="sidebar">
+  <div class="sidebar__inner">
+    @for (section of sections; track section.title) {
+      <div class="sidebar__section">
+        <div class="sidebar__title">{{ section.title }}</div>
+
+        <div class="sidebar__items">
+          @for (item of section.items; track item.link) {
+            <a
+              class="sidebar__item"
+              [routerLink]="item.link"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: isExact(item.link) }"
+            >
+              <i class="sidebar__icon" [class]="item.icon"></i>
+
+              <span class="sidebar__label">{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</aside>

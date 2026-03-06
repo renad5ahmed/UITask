@@ -1,0 +1,43 @@
+<header class="header flex justify-content-between align-items-center">
+  <div class="flex align-items-center gap-2">
+    <p-avatar
+      label="A"
+      shape="square"
+      [style]="{ 'background-color': '#1D4ED8', color: '#FFFFFF' }">
+    </p-avatar>
+
+    <div class="px-2 font-bold">AFAQY</div>
+
+    <span class="border-left-1 border-300 h-2rem"></span>
+
+    <div> <span style="color:#94A3B8;">Home / </span>Dashboard</div>
+  </div>
+
+
+  <div class="flex flex-row-reverse align-items-center gap-3">
+      <p-avatar
+    label="SA"
+    shape="circle"
+    class="cursor-pointer"
+    [style]="{
+      'background-color': '#1D4ED8',
+      color: '#fff',
+      width: '42px',
+      height: '42px'
+    }"
+    (click)="menu.toggle($event)"/>
+    <p-button
+      icon="pi pi-bell"
+      severity="secondary"
+      [outlined]="true"
+      aria-label="Notifications"
+      styleClass="p-2 px-1"
+      [style]="{
+      width: '42px',
+      height: '42px'
+    }"/>
+
+
+    <p-menu #menu [popup]="true" [model]="userMenu"></p-menu>
+  </div>
+</header>
