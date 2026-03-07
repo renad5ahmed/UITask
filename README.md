@@ -1,6 +1,6 @@
 # Customized Charts Dashboard (Task)
 
-Angular 17 dashboard application for monitoring rooms and sensor data with configurable custom charts, list views, and real-time simulation updates.
+Dashboard application for monitoring rooms and sensor data with configurable custom charts, list views, and real-time simulation updates.
 
 ## Tech Stack
 
@@ -19,7 +19,7 @@ Angular 17 dashboard application for monitoring rooms and sensor data with confi
 	- Delete custom chart (with confirmation)
 	- Reorder charts (drag and drop)
 - Live updates every 2 seconds using a mock socket simulation
-- List View per chart with filtering, room details, and export
+- List View per chart with filtering, room details, and export functionality
 - Empty, loading, and error states for key flows
 - Live relative timestamps (for example: `Just now`, `12s ago`, `3m ago`)
 
