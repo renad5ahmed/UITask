@@ -1,15 +1,23 @@
-import { Component, Input, computed } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  computed,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
-import { CustomChart, RangeCount, Room } from '../../core/models/dashboard.model';
-import { computeRangeCounts } from  '../../core/utils/dashboard.utils';
-import { from } from 'rxjs';
-import { DonutChartComponent, DonutSegment } from "../donut-chart/donut-chart.component";
+import {
+  DonutChartComponent,
+  DonutSegment,
+} from '../donut-chart/donut-chart.component';
+import { MenuItem } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
 export interface DonutLegendItem {
   label: string;
-  subLabel?: string;   // e.g. "(0–18)"
+  subLabel?: string;
   color: string;
   value: number;
 }
@@ -17,9 +25,16 @@ export interface DonutLegendItem {
 @Component({
   selector: 'app-custom-chart-card',
   standalone: true,
-  imports: [CommonModule, CardModule, ButtonModule, ChartModule, DonutChartComponent],
+  imports: [
+    CommonModule,
+    CardModule,
+    ButtonModule,
+    ChartModule,
+    DonutChartComponent,
+    MenuModule,
+  ],
   templateUrl: './custom-chart-card.component.html',
-  styleUrl: './custom-chart-card.component.scss'
+  styleUrl: './custom-chart-card.component.scss',
 })
 export class CustomChartCardComponent {
   @Input() title = '';
@@ -32,8 +47,38 @@ export class CustomChartCardComponent {
   @Input() centerLabel = 'rooms';
 
   @Input() size = 100;
-  @Input() cutout = '74%';
 
   @Input() footerText = '';
   @Input() hasButton = true;
+  @Input() roomStatus = false;
+  @Input() showListView = true;
+
+  @Output() menuClick = new EventEmitter<void>();
+  @Output() listViewClick = new EventEmitter<void>();
+  @Output() editClick = new EventEmitter<void>();
+  @Output() deleteClick = new EventEmitter<void>();
+
+  onListViewClick(event: Event): void {
+    event.preventDefault();
+    this.listViewClick.emit();
+  }
+  onEditClick(): void {
+    this.editClick.emit();
+  }
+
+  onDeleteClick(): void {
+    this.deleteClick.emit();
+  }
+  chartMenu: MenuItem[] = [
+    {
+      label: 'Edit Chart',
+      icon: 'pi pi-pen-to-square',
+      command: () => this.onEditClick(),
+    },
+    {
+      label: 'Delete Chart',
+      icon: 'pi pi-trash',
+      command: () => this.onDeleteClick(),
+    },
+  ];
 }

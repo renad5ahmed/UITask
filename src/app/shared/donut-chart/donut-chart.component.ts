@@ -15,27 +15,31 @@ export interface DonutSegment {
   styleUrl: './donut-chart.component.scss'
 })
 export class DonutChartComponent {
-  @Input({ required: true }) segments: DonutSegment[] = [];
+   @Input({ required: true }) segments: DonutSegment[] = [];
   @Input() size = 120;
   @Input() centerValue: number | string = '';
   @Input() centerLabel = 'rooms';
 
-  data = computed(() => ({
-    labels: this.segments.map(s => s.label),
-    datasets: [{
-      data: this.segments.map(s => s.value),
-      backgroundColor: this.segments.map(s => s.color),
-      borderWidth: 0,
-      spacing: 2,
-      cutout: '72%'
-    }]
+  readonly data = computed(() => ({
+    labels: this.segments.map((segment) => segment.label),
+    datasets: [
+      {
+        data: this.segments.map((segment) => segment.value),
+        backgroundColor: this.segments.map((segment) => segment.color),
+        borderWidth: 0,
+        spacing: 2,
+        cutout: '72%'
+      }
+    ]
   }));
 
-  options = {
-    plugins: {
-      legend: { display: false }
-    },
+  readonly options = {
+    responsive: true,
     maintainAspectRatio: false,
-    responsive: true
+    plugins: {
+      legend: {
+        display: false
+      }
+    }
   };
 }

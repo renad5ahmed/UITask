@@ -1,0 +1,189 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  (onHide)="onHide()"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [style]="{ width: '42rem' }"
+>
+  <ng-template pTemplate="header">
+    <div class="dialog-title">{{ dialogTitle }}</div>
+  </ng-template>
+  <div class="modal-content">
+    <form [formGroup]="form">
+      <div class="field-block">
+        <label class="field-label">
+          Chart Name <span class="required">*</span>
+        </label>
+        <input
+          pInputText
+          class="w-full"
+          formControlName="name"
+        />
+        <small class="field-hint mt-1">Must be unique across your charts.</small>
+        <small class="p-error block mt-1" *ngIf="chartNameValidationMessage">
+          {{ chartNameValidationMessage }}
+        </small>
+      </div>
+
+      <div class="field-block">
+        <label class="field-label"> Rooms <span class="required">*</span> </label>
+        <p-multiSelect
+          [options]="roomOptions()"
+          optionLabel="label"
+          optionValue="value"
+          styleClass="w-full"
+          formControlName="roomIds"
+          placeholder="Add room..."
+        >
+          <ng-template pTemplate="selectedItems" let-selectedValues>
+            <div class="custom-selected-items" *ngIf="selectedValues?.length > 0">
+              <div
+                class="room-chip"
+                *ngFor="
+                  let roomItem of selectedValues.slice(0, maxVisibleChips);
+                  trackBy: trackByValue
+                "
+              >
+                <span class="room-chip__label">{{ roomItem.label }}</span>
+                <button
+                  type="button"
+                  class="room-chip__remove"
+                  (click)="removeSelectedRoom(roomItem.value, $event)"
+                  aria-label="Remove room"
+                >
+                  <i class="pi pi-times"></i>
+                </button>
+              </div>
+              <span
+                class="selected-count"
+                *ngIf="selectedValues.length > maxVisibleChips"
+              >
+                +{{ selectedValues.length - maxVisibleChips }}
+              </span>
+            </div>
+            <span class="custom-placeholder" *ngIf="!selectedValues?.length">
+              Add room...
+            </span>
+          </ng-template>
+        </p-multiSelect>
+        <small class="field-hint">
+          Only rooms with sensors are shown. {{ selectedRoomsCount }} rooms
+          selected.
+        </small>
+      </div>
+
+      <div class="field-block">
+        <label class="field-label">
+          Sensor Type <span class="required">*</span>
+        </label>
+        <p-dropdown
+          styleClass="w-full"
+          [options]="sensorTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          formControlName="sensorType"
+          placeholder="Select sensor type"
+        ></p-dropdown>
+        <small class="field-hint">
+          Only sensor types available in all selected rooms are shown.
+        </small>
+      </div>
+
+      <div class="ranges-section" formArrayName="ranges">
+        <div class="ranges-header">
+          <div class="field-label m-0">
+            Value Ranges <span class="required">*</span>
+          </div>
+          <small class="field-hint">Ranges must not overlap</small>
+        </div>
+        <p-table
+          [value]="rangesArray.controls"
+          styleClass="p-datatable-sm ranges-table"
+          responsiveLayout="stack"
+          [tableStyle]="{ 'min-width': '100%' }"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th>RANGE NAME</th>
+              <th>FROM</th>
+              <th>TO</th>
+              <th>COLOUR</th>
+              <th></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-range let-i="rowIndex">
+            <tr [formGroupName]="i">
+              <td>
+                <input
+                  type="text"
+                  pInputText
+                  class="w-15rem"
+                  formControlName="name"
+                />
+              </td>
+              <td>
+                <p-inputNumber
+                  type="number"
+                  formControlName="from"
+                  [useGrouping]="false"
+                  inputStyleClass="w-5rem"
+                ></p-inputNumber>
+              </td>
+              <td>
+                <p-inputNumber
+                  type="number"
+                  formControlName="to"
+                  [useGrouping]="false"
+                  inputStyleClass="w-5rem"
+                ></p-inputNumber>
+              </td>
+              <td>
+                <input
+                  class="color-input"
+                  type="color"
+                  formControlName="color"
+                />
+              </td>
+              <td class="text-center">
+                <button
+                  type="button"
+                  class="remove-btn"
+                  (click)="removeRange(i)"
+                  aria-label="Remove range"
+                >
+                  <i class="pi pi-times"></i>
+                </button>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+        <button type="button" class="add-range-link" (click)="addRange()">
+          <i class="pi pi-plus"></i> Add Range
+        </button>
+        <p-message
+          *ngIf="rangeValidationMessage"
+          severity="warn"
+          [text]="rangeValidationMessage"
+        ></p-message>
+      </div>
+
+      <div class="dialog-footer">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="close()"
+        ></p-button>
+        <p-button
+          [label]="submitLabel"
+          [disabled]="isSaveDisabled"
+          (onClick)="save()"
+        ></p-button>
+      </div>
+    </form>
+  </div>
+</p-dialog>

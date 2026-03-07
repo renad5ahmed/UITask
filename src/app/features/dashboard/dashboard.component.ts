@@ -1,6 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { KpiCardComponent } from "../../shared/kpi-card/kpi-card.component";
-import { Room, CustomChart } from '../../core/models/dashboard.model';
+import { Room, CustomChart,DashboardData, CreateCustomChart } from '../../core/models/dashboard.model';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -9,71 +9,112 @@ import { CardModule } from 'primeng/card';
 import { CustomChartCardComponent, DonutLegendItem } from "../../shared/custom-chart-card/custom-chart-card.component";
 import { TempChartComponent } from "../../shared/temp-chart/temp-chart.component";
 import { DonutSegment, DonutChartComponent } from '../../shared/donut-chart/donut-chart.component';
-import { computeRangeCounts } from '../../core/utils/dashboard.utils';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AddCustomChartComponent } from "../../shared/add-custom-chart/add-custom-chart.component";
+import { DialogModule } from 'primeng/dialog';
+type ChartDialogMode = 'add' | 'edit';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [KpiCardComponent, CommonModule, ButtonModule, TagModule, CardModule, CustomChartCardComponent, TempChartComponent, DonutChartComponent],
+  imports: [KpiCardComponent,DialogModule, CommonModule, ButtonModule, TagModule, CardModule, CustomChartCardComponent, TempChartComponent, DonutChartComponent, AddCustomChartComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent {
-  rooms = signal<Room[]>([]);
-  customCharts = signal<CustomChart[]>([]);
+   private readonly dashboardService = inject(DashboardService);
 
-  totalRooms = computed(() => this.rooms().length);
-  onlineRooms = computed(() => this.rooms().filter(r => r.status === 'online').length);
-  offlineRooms = computed(() => this.rooms().filter(r => r.status === 'offline').length);
-roomStatusSegments = computed<DonutSegment[]>(() => [
-  { label: 'Online', value: this.onlineRooms(), color: '#1D4ED8' },
-  { label: 'Offline', value: this.offlineRooms(), color: '#FCA5A5' }
-]);
+  readonly orderedCharts = this.dashboardService.orderedCharts;
+  readonly chartCards = this.dashboardService.chartCards;
+  readonly rooms = this.dashboardService.rooms;
 
-roomStatusLegend = computed<DonutLegendItem[]>(() => [
-  { label: 'Online', color: '#1D4ED8', value: this.onlineRooms() },
-  { label: 'Offline', color: '#FCA5A5', value: this.offlineRooms() }
-]);
-  chartOrder = signal<string[]>([]);
- orderedCharts = computed(() => {
-    const charts = this.customCharts();
-    const order = this.chartOrder();
-    if (!order?.length) return [...charts].sort((a, b) => a.order - b.order);
+  readonly totalRooms = this.dashboardService.totalRooms;
+  readonly onlineRooms = this.dashboardService.onlineRooms;
+  readonly offlineRooms = this.dashboardService.offlineRooms;
 
-    const map = new Map(charts.map(c => [c.id, c]));
-    return order.map(id => map.get(id)).filter((c): c is CustomChart => !!c);
-  });
+  readonly roomStatusSegments = this.dashboardService.roomStatusSegments;
+  readonly roomStatusLegend = this.dashboardService.roomStatusLegend;
+  readonly onlinePercentage = this.dashboardService.onlinePercentage;
+  readonly offlinePercentage = this.dashboardService.offlinePercentage;
 
-  computeCounts(c: CustomChart) {
-  return computeRangeCounts(c, this.rooms());
-}
+  readonly isChartDialogVisible = signal(false);
+  readonly chartDialogMode = signal<ChartDialogMode>('add');
+  readonly selectedChartForForm = signal<CustomChart | null>(null);
 
-toSegments(c: CustomChart): DonutSegment[] {
-  const vm = this.computeCounts(c);
-  return vm.counts.map(x => ({
-    label: x.range.name,
-    value: x.count,
-    color: x.range.color
-  }));
-}
+  readonly showDeleteDialog = signal(false);
+  readonly selectedChartForDelete = signal<CustomChart | null>(null);
 
-toLegend(c: CustomChart): DonutLegendItem[] {
-  const vm = this.computeCounts(c);
-  return vm.counts.map(x => ({
-    label: x.range.name,
-    subLabel: `(${x.range.from}–${x.range.to})`,
-    color: x.range.color,
-    value: x.count
-  }));}
+  readonly showListViewDialog = signal(false);
+  readonly selectedChartForListView = signal<CustomChart | null>(null);
+  ngOnInit(): void {
+    this.dashboardService.init();
+  }
+  openAddDialog(): void {
+    this.chartDialogMode.set('add');
+    this.selectedChartForForm.set(null);
+    this.isChartDialogVisible.set(true);
+  }
+
+  openEditDialog(chartId: string): void {
+    const chart = this.dashboardService.getChartById(chartId);
+    if (!chart) return;
+
+    this.chartDialogMode.set('edit');
+    this.selectedChartForForm.set(chart);
+    this.isChartDialogVisible.set(true);
+  }
+
+  closeChartDialog(): void {
+    this.isChartDialogVisible.set(false);
+    this.chartDialogMode.set('add');
+    this.selectedChartForForm.set(null);
+    console.log(this.chartCards());
+  }
+
+  onSaveChart(payload: CreateCustomChart): void {
+    this.dashboardService.addChart(payload);
+    this.closeChartDialog();
+  }
+
+  onEditChart(updatedChart: CustomChart): void {
+    this.dashboardService.updateChart(updatedChart);
+    this.closeChartDialog();
+  }
+  onListViewClick(chartId: string): void {
+    console.log('List view clicked:', chartId);
+  }
+  
+ openDeleteDialog(chartId: string): void {
+    const chart = this.dashboardService.getChartById(chartId);
+    if (!chart) return;
+
+    this.selectedChartForDelete.set(chart);
+    this.showDeleteDialog.set(true);
+  }
+
+  closeDeleteDialog(): void {
+    this.showDeleteDialog.set(false);
+    this.selectedChartForDelete.set(null);
+  }
+
+  confirmDeleteChart(): void {
+    const chart = this.selectedChartForDelete();
+    if (!chart) return;
+
+    this.dashboardService.deleteChart(chart.id);
+    this.closeDeleteDialog();
+  }
+  openListView(chartId: string): void {
+    const chart = this.dashboardService.getChartById(chartId);
+    if (!chart) return;
 
 
-  constructor(private mock: DashboardService) {
-    this.mock.getMockDashboard().subscribe({
-      next: (data) => {
-        this.rooms.set(data.rooms);
-        this.customCharts.set(data.customCharts);
-      },
-      error: console.error
-    });
+    this.selectedChartForListView.set(chart);
+    this.showListViewDialog.set(true);
+  }
+
+  closeListViewDialog(): void {
+    this.showListViewDialog.set(false);
+    this.selectedChartForListView.set(null);
   }
 }
