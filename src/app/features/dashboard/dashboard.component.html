@@ -1,156 +1,88 @@
 <div class="flex flex-column gap-4">
+  <!-- Header -->
   <div class="title flex flex-row justify-content-between align-items-center">
     <div>Dashboard</div>
     <div>
       <p-button
         label="Add Custom Chart"
-        (click)="openAddDialog()"
+        (click)="onAddChartClick()"
         icon="pi pi-plus"
         styleClass="border-round-xl"
+        [loading]="actionLoading()"
         [style]="{ 'background-color': '#1D4ED8' }"
       />
     </div>
   </div>
 
-  <div class="grid w-100">
-    <div class="col-3">
-      <app-kpi-card
-        title="Total Rooms"
-        [value]="totalRooms()"
-        [style]="{ width: '270px' }"
-        trendType="up"
-        trendText="4.2%"
-        hintText="vs last month"
-      />
-    </div>
-    <div class="col-3">
-      <app-kpi-card
-        title="Online"
-        [value]="onlineRooms()"
-        [style]="{ width: '270px' }"
-        trendType="up"
-        trendText="2.1%"
-        hintText="81% uptime"
-      />
-    </div>
-    <div class="col-3">
-      <app-kpi-card
-        title="Offline"
-        [value]="offlineRooms()"
-        [style]="{ width: '270px ' }"
-        trendType="down"
-        trendText="1.8%"
-        hintText="19% of total"
-      />
-    </div>
-    <div class="col-3">
-      <app-kpi-card
-        title="Active Alerts"
-        [value]="12"
-        [style]="{ width: '270px' }"
-        trendText="+3 new"
-        hintText="since yesterday"
-      />
-    </div>
+  <div class="state-banner state-banner--error" *ngIf="loadError()">
+    {{ loadError() }}
   </div>
 
-  <div class="grid">
-    <div class="col-8">
-      <app-temp-chart [rooms]="rooms()"></app-temp-chart>
-    </div>
-    <div class="col-4">
-      <app-custom-chart-card
-        *ngIf="rooms().length"
-        title="Room Status"
-        subtitle="Current snapshot"
-        [segments]="roomStatusSegments()"
-        [legend]="roomStatusLegend()"
-        [centerValue]="onlineRooms()"
-        centerLabel="Online"
-        [hasButton]="false"
-        [roomStatus]="true"
-      >
-      </app-custom-chart-card>
-    </div>
+  <div class="state-banner state-banner--error" *ngIf="actionError()">
+    {{ actionError() }}
   </div>
 
-  <div class="flex justify-content-between align-items-center">
-    <div class="flex align-items-center gap-3">
-      <div class="text-900 font-semibold text-lg">Custom Charts</div>
-      <div class="text-500 text-sm">{{ orderedCharts().length }} charts</div>
-      <div class="text-400 text-sm">
-        <i class="pi pi-question-circle" style="font-size: 0.8rem"></i> Drag
-        cards to reorder · Updates live
-      </div>
-    </div>
+  <div class="state-banner state-banner--loading" *ngIf="isLoading()">
+    Loading dashboard data...
   </div>
 
-  <div class="grid">
-    <div class="col-3" *ngFor="let chart of chartCards()">
-      <app-custom-chart-card
-        [title]="chart.title"
-        [subtitle]="chart.subtitle"
-        [segments]="chart.segments"
-        [legend]="chart.legend"
-        [centerValue]="chart.centerValue"
-        [centerLabel]="chart.centerLabel"
-        [footerText]="chart.footerText"
-        [hasButton]="true"
-        [showListView]="true"
-        (editClick)="openEditDialog(chart.id)"
-      (deleteClick)="openDeleteDialog(chart.id)"
-      (listViewClick)="openListView(chart.id)"
-      >  
-      </app-custom-chart-card>
-    </div>
-    <!-- Add card -->
-    <div class="col-3">
-      <p-button
-        (click)="openAddDialog()"
-        [link]="true"
-        styleClass="p-0"
-        severity="secondary"
-      >
-        <p-card styleClass="border-round-xl shadow-0 border-2 border-300">
-          <div
-            class="flex flex-column gap-3 align-items-center justify-content-center text-center p-5"
-          >
-            <i class="pi pi-plus" style="font-size: 1.25rem"></i>
-            <div class="font-medium">Add Custom Chart</div>
-            <div class="text-sm text-300">Configure sensor, rooms & ranges</div>
-          </div>
-        </p-card></p-button
-      >
-    </div>
+  <!-- KPI Cards Section -->
+  <app-dashboard-kpi
+    *ngIf="!isLoading()"
+    [totalRooms]="totalRooms()"
+    [onlineRooms]="onlineRooms()"
+    [offlineRooms]="offlineRooms()"
+  ></app-dashboard-kpi>
 
+  <!-- Overview Section (Temp Chart & Room Status) -->
+  <app-dashboard-overview
+    *ngIf="!isLoading()"
+    [rooms]="rooms()"
+    [onlineRooms]="onlineRooms()"
+    [roomStatusSegments]="roomStatusSegments()"
+    [roomStatusLegend]="roomStatusLegend()"
+    [lastUpdatedLabel]="roomStatusLastUpdatedLabel()"
+  ></app-dashboard-overview>
 
-<app-add-custom-chart
-  [visible]="isChartDialogVisible()"
-  [mode]="chartDialogMode()"
-  [chartToEdit]="selectedChartForForm()"
-  (visibleChange)="isChartDialogVisible.set($event)"
-  (saveChart)="onSaveChart($event)"
-  (editChart)="onEditChart($event)"
->
-</app-add-custom-chart>
-  </div>
+  <!-- Charts Grid Section -->
+  <app-dashboard-charts-grid
+    *ngIf="!isLoading()"
+    [charts]="chartCards()"
+    [isBusy]="actionLoading()"
+    (addChartClick)="onAddChartClick()"
+    (editClick)="onEditChartClick($event)"
+    (deleteClick)="onDeleteChartClick($event)"
+    (listViewClick)="onListViewClick($event)"
+    (reorderCharts)="onChartsReordered($event)"
+  ></app-dashboard-charts-grid>
 </div>
 
+<!-- Add/Edit Chart Dialog -->
+<app-add-custom-chart
+  [visible]="chartDialogService.isChartDialogVisible()"
+  [mode]="chartDialogService.chartDialogMode()"
+  [chartToEdit]="chartDialogService.selectedChartForForm()"
+  (visibleChange)="chartDialogService.isChartDialogVisible.set($event)"
+  (saveChart)="onSaveChart($event)"
+  (editChart)="onEditChart($event)"
+></app-add-custom-chart>
+
+<!-- Delete Chart Confirmation Dialog -->
 <p-dialog
-  [visible]="showDeleteDialog()"
+  [visible]="chartDialogService.showDeleteDialog()"
   [modal]="true"
   [closable]="true"
   [draggable]="false"
   [resizable]="false"
   [style]="{ width: '26rem' }"
   header="Delete Chart"
-  (onHide)="closeDeleteDialog()"
+  (onHide)="chartDialogService.closeDeleteDialog()"
 >
   <div class="flex flex-column gap-3">
     <div class="text-700">
       Are you sure you want to delete
       <span class="font-semibold">
-        {{ selectedChartForDelete()?.name }}
+        {{ chartDialogService.selectedChartForDelete()?.name }}
       </span>
       ?
     </div>
@@ -160,7 +92,7 @@
         label="Cancel"
         severity="secondary"
         [outlined]="true"
-        (onClick)="closeDeleteDialog()"
+        (onClick)="chartDialogService.closeDeleteDialog()"
       >
       </p-button>
 
@@ -173,3 +105,10 @@
     </div>
   </div>
 </p-dialog>
+
+<!-- List View Dialog -->
+<app-list-view-dialog
+  [visible]="chartDialogService.showListViewDialog()"
+  [chart]="chartDialogService.selectedChartForListView()"
+  (visibleChange)="chartDialogService.showListViewDialog.set($event)"
+></app-list-view-dialog>

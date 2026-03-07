@@ -1,9 +1,11 @@
 <p-card styleClass="border-round-xl shadow-1 h-full">
   <div class="flex flex-column mb-0">
     <div class="flex flex-row justify-content-between mb-4">
-      <div class="flex flex-column gap-1">
-        <div class="text-900 font-semibold text-md">{{ title }}</div>
-        <div class="text-gray-400 text-sm">{{ subtitle }}</div>
+      <div class="flex align-items-center gap-1">
+        <div class="flex flex-column gap-1">
+          <div class="text-900 font-semibold text-md">{{ title }}</div>
+          <div class="text-gray-400 text-sm">{{ subtitle }}</div>
+        </div>
       </div>
       <p-button
         *ngIf="hasButton"
@@ -17,8 +19,17 @@
       </p-button>
     </div>
 
-    <div class="grid align-items-center flex-1">
+    <div
+      class="grid align-items-center flex-1 chart-card-body"
+      *ngIf="rangesConfigured; else rangesNotSetTpl"
+    >
       <div class="col-5">
+        <button
+  *ngIf="showDragHandle"
+  type="button"
+  class="chart-drag-handle"
+  aria-label="Reorder chart"
+></button>
         <div class="flex justify-content-center">
           <app-donut-chart
             [segments]="segments"
@@ -31,7 +42,7 @@
       </div>
 
       <div class="col-7">
-        <div class="flex flex-column gap-2">
+        <div class="flex flex-column gap-2" *ngIf="hasData; else noDataTpl">
           <div
             class="flex align-items-center justify-content-between"
             *ngFor="let item of legend"
@@ -58,21 +69,41 @@
           </div>
           <div *ngIf="roomStatus" class="border-top-1 border-100">
               <p class="text-400 text-sm">Last updated</p>
-              <p class="text-900 font-medium text-sm">Just now</p>
+              <p class="text-900 font-medium text-sm">{{ lastUpdatedLabel }}</p>
   </div>
         </div>
       </div>
     </div>
+
+    <ng-template #noDataTpl>
+      <div class="card-empty-state">
+        <div class="card-empty-state__text">{{ emptyStateMessage }}</div>
+      </div>
+    </ng-template>
+
+    <ng-template #rangesNotSetTpl>
+      <div class="card-empty-state card-empty-state--warning">
+        <i class="pi pi-exclamation-circle"></i>
+        <div class="card-empty-state__title">Room Ranges Not Set!</div>
+        <div class="card-empty-state__text">
+          Configure at least one valid range to render this chart.
+        </div>
+      </div>
+    </ng-template>
      
       <div *ngIf="hasButton" class="flex justify-content-between text-700 text-sm pt-3 mt-2 border-top-1 border-100">
         {{ footerText }}
       <a
-      *ngIf="hasButton"
+      *ngIf="hasButton && showListView"
         class="text-primary text-sm font-medium cursor-pointer"
         (click)="onListViewClick($event)"
       >
         List View <span class="ml-1">›</span>
       </a>
+
+      <span *ngIf="hasButton && !showListView" class="text-400">
+        No list data available
+      </span>
     </div>
     </div>
 </p-card>

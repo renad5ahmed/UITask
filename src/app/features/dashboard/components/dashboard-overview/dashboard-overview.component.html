@@ -1,0 +1,21 @@
+<div class="grid">
+  <div class="col-8">
+    <app-temp-chart [rooms]="rooms"></app-temp-chart>
+  </div>
+  <div class="col-4">
+    <app-custom-chart-card
+      *ngIf="rooms.length"
+      title="Room Status"
+      subtitle="Current snapshot"
+      [segments]="roomStatusSegments"
+      [legend]="roomStatusLegend"
+      [centerValue]="onlineRooms"
+      centerLabel="Online"
+      [showDragHandle]="false"
+      [hasButton]="false"
+      [roomStatus]="true"
+      [lastUpdatedLabel]="lastUpdatedLabel"
+    >
+    </app-custom-chart-card>
+  </div>
+</div>

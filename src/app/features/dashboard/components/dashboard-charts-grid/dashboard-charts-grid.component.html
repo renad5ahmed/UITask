@@ -1,0 +1,79 @@
+<div class="flex justify-content-between align-items-center">
+  <div class="flex align-items-center gap-3 mb-3">
+    <div class="text-900 font-semibold text-lg">Custom Charts</div>
+    <div class="text-500 text-sm">{{ charts.length }} charts</div>
+    <div class="text-400 text-sm">
+      <i class="pi pi-question-circle" style="font-size: 0.8rem"></i>
+      Drag cards to reorder · Updates live
+    </div>
+  </div>
+</div>
+
+<div
+  *ngIf="!charts.length"
+  class="empty-row-state border-1 border-300 border-round-xl p-5 text-center mt-3"
+>
+  <div class="text-900 font-semibold text-lg mb-2">No custom charts yet</div>
+  <div class="text-600 mb-4">
+    Create your first custom chart to monitor room ranges in real time.
+  </div>
+  <p-button
+    label="Create First Chart"
+    icon="pi pi-plus"
+    [disabled]="isBusy"
+    (onClick)="addChartClick.emit()"
+    [style]="{ 'background-color': '#1D4ED8' }"
+  ></p-button>
+</div>
+
+<div class="grid" *ngIf="charts.length">
+  <div
+    class="col-3 chart-card-wrapper"
+    *ngFor="let chart of charts; trackBy: trackByChartId"
+    draggable="true"
+    (dragstart)="onCardDragStart(chart.id, $event)"
+    (dragover)="onCardDragOver(chart.id, $event)"
+    (drop)="onCardDrop(chart.id, $event)"
+    (dragend)="onCardDragEnd()"
+    [class.chart-drop-target]="dragOverChartId() === chart.id"
+  >
+    <app-custom-chart-card
+      [title]="chart.title"
+      [subtitle]="chart.subtitle"
+      [segments]="chart.segments"
+      [legend]="chart.legend"
+      [centerValue]="chart.centerValue"
+      [centerLabel]="chart.centerLabel"
+      [footerText]="chart.footerText"
+      [hasData]="chart.hasData"
+      [rangesConfigured]="chart.rangesConfigured"
+      [emptyStateMessage]="chart.emptyStateMessage || ''"
+      [hasButton]="true"
+      [showListView]="chart.hasData && chart.rangesConfigured"
+      (editClick)="editClick.emit(chart.id)"
+      (deleteClick)="deleteClick.emit(chart.id)"
+      (listViewClick)="listViewClick.emit(chart.id)"
+    >
+    </app-custom-chart-card>
+  </div>
+
+  <div class="col-3">
+    <p-button
+      (click)="addChartClick.emit()"
+      [link]="true"
+      [disabled]="isBusy"
+      styleClass="p-0"
+      severity="secondary"
+    >
+      <p-card styleClass="border-round-xl shadow-0 border-2 border-300">
+        <div
+          class="flex flex-column gap-3 align-items-center justify-content-center text-center p-5"
+        >
+          <i class="pi pi-plus" style="font-size: 1.25rem"></i>
+          <div class="font-medium">Add Custom Chart</div>
+          <div class="text-sm text-300">Configure sensor, rooms & ranges</div>
+        </div>
+      </p-card>
+    </p-button>
+  </div>
+</div>

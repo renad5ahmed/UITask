@@ -1,11 +1,9 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
-import { ChartRange, CreateCustomChart, CustomChart, DashboardChartCardVm, DashboardData, Room, RoomOption, RoomSensor, SensorBounds, SensorType} from '../models/dashboard.model';
+import { ChartRange, CreateCustomChart, CustomChart, DashboardChartCardVm, DashboardData, Room, RoomOption, SensorBounds, SensorType} from '../models/dashboard.model';
 import { MockDataService } from './mock-data.service';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { DonutLegendItem } from '../../shared/custom-chart-card/custom-chart-card.component';
+import { DonutLegendItem } from '../../features/dashboard/components/custom-chart-card/custom-chart-card.component';
 import { DonutSegment } from '../../shared/donut-chart/donut-chart.component';
+import { getMatchedRange, getSensor } from '../utils/dashboard.utils';
 const STORAGE_KEYS = {
   customCharts: 'dashboard_custom_charts',
   chartOrder: 'dashboard_chart_order',
@@ -13,12 +11,24 @@ const STORAGE_KEYS = {
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
-  private readonly MockDataService = inject(MockDataService);
-readonly rooms = signal<Room[]>([]);
+  private readonly mockDataService = inject(MockDataService);
+  readonly rooms = signal<Room[]>([]);
   readonly customCharts = signal<CustomChart[]>([]);
   readonly chartOrder = signal<string[]>([]);
   readonly sensorBounds = signal<SensorBounds | null>(null);
-  readonly isInitialized = signal(false);
+  readonly now = signal(Date.now());
+  readonly lastRealtimeUpdateAt = signal<number | null>(null);
+  readonly roomLastUpdatedAt = signal<Record<string, number>>({});
+  readonly isLoading = signal(false);
+  readonly loadError = signal<string | null>(null);
+  readonly actionLoading = signal(false);
+  readonly actionError = signal<string | null>(null);
+
+  constructor() {
+    window.setInterval(() => {
+      this.now.set(Date.now());
+    }, 1000);
+  }
 
  readonly orderedCharts = computed(() => {
     const charts = this.customCharts();
@@ -65,22 +75,27 @@ isChartNameTaken(name: string, excludeId?: string): boolean {
     return chart.name.trim().toLowerCase() === normalized;
   });
 }
-  
   init(): void {
-    this.MockDataService.load().subscribe(data => {
-      this.rooms.set(data.rooms);
-      this.sensorBounds.set(data.sensorBounds);
+    this.isLoading.set(true);
+    this.loadError.set(null);
 
-      const savedCharts = localStorage.getItem(STORAGE_KEYS.customCharts);
-      const savedOrder = localStorage.getItem(STORAGE_KEYS.chartOrder);
+    this.mockDataService.load().subscribe({
+      next: (data: DashboardData) => {
+        this.rooms.set(data.rooms);
+        this.sensorBounds.set(data.sensorBounds);
 
-      this.customCharts.set(
-        savedCharts ? JSON.parse(savedCharts) : data.customCharts
-      );
+        const savedCharts = this.getStoredCharts();
+        const savedOrder = this.getStoredOrder();
 
-      this.chartOrder.set(
-        savedOrder ? JSON.parse(savedOrder) : data.chartOrder
-      );
+        this.customCharts.set(savedCharts ?? data.customCharts);
+        this.chartOrder.set(savedOrder ?? data.chartOrder);
+      },
+      error: () => {
+        this.loadError.set('Failed to load dashboard data. Please refresh and try again.');
+      },
+      complete: () => {
+        this.isLoading.set(false);
+      },
     });
   }
 
@@ -89,65 +104,61 @@ isChartNameTaken(name: string, excludeId?: string): boolean {
     localStorage.setItem(STORAGE_KEYS.chartOrder, JSON.stringify(this.chartOrder()));
   }
 
-  addChart(payload: CreateCustomChart): void {
+  addChart(payload: CreateCustomChart): boolean {
     const nextOrder = this.chartOrder().length;
-
     const chart: CustomChart = {
       ...payload,
-      id: `chart-${payload.name.length>4?payload.name.slice(0,4):payload.name}`,
-      order: nextOrder
+      id: this.generateChartId(payload.name),
+      order: nextOrder,
     };
 
-    this.customCharts.update((charts) => [...charts, chart]);
-    this.chartOrder.update((order) => [...order, chart.id]);
-
-    this.persist();
+    return this.runChartMutation(() => {
+      this.customCharts.update((charts) => [...charts, chart]);
+      this.chartOrder.update((order) => [...order, chart.id]);
+    }, 'Failed to create chart. Your data was not changed.');
   }
 
-  updateChart(updatedChart: CustomChart): void {
-    this.customCharts.update((charts) =>
-      charts.map((chart) => (chart.id === updatedChart.id ? updatedChart : chart))
-    );
-    this.persist();
+  updateChart(updatedChart: CustomChart): boolean {
+    return this.runChartMutation(() => {
+      this.customCharts.update((charts) =>
+        charts.map((chart) => (chart.id === updatedChart.id ? updatedChart : chart))
+      );
+    }, 'Failed to update chart. Your data was not changed.');
   }
 
-  deleteChart(id: string) {
-    this.customCharts.update(c => c.filter(x => x.id !== id));
-    this.chartOrder.update(o => o.filter(x => x !== id));
-    this.persist();
+  deleteChart(id: string): boolean {
+    return this.runChartMutation(() => {
+      const nextCharts = this.customCharts().filter((chart) => chart.id !== id);
+      const nextOrder = this.chartOrder().filter((chartId) => chartId !== id);
+
+      this.customCharts.set(
+        nextCharts.map((chart) => ({
+          ...chart,
+          order: nextOrder.indexOf(chart.id),
+        }))
+      );
+      this.chartOrder.set(nextOrder);
+    }, 'Failed to delete chart. Your data was not changed.');
   }
 
-  reorderCharts(ids: string[]) {
-    this.chartOrder.set(ids);
-    this.persist();
+  reorderChartsByIds(nextOrder: string[]): boolean {
+    return this.runChartMutation(() => {
+      this.chartOrder.set(nextOrder);
+      this.customCharts.update((charts) =>
+        charts.map((chart) => ({
+          ...chart,
+          order: nextOrder.indexOf(chart.id),
+        }))
+      );
+    }, 'Failed to save chart order. Your data was not changed.');
   }
+  getChartOrder(chartId: string): number {
+  return this.chartOrder().indexOf(chartId);
+}
  getChartById(chartId: string): CustomChart | undefined {
     return this.customCharts().find((chart) => chart.id === chartId);
   }
 
-    private isRoomInRange(
-    room: Room,
-    sensorType: SensorType,
-    range: ChartRange,
-    isLastRange: boolean,
-  ): boolean {
-    // room must be online
-    if (room.status !== 'online') {
-      return false;
-    }
-
-    // find sensor reading
-    const sensor = room.sensors.find((s) => s.type === sensorType);
-    if (!sensor || sensor.value == null) {
-      return false;
-    }
-
-    const value = sensor.value;
-    if (isLastRange) {
-      return value >= range.from && value <= range.to;
-    }
-    return value >= range.from && value < range.to;
-  }
   readonly chartCards = computed<DashboardChartCardVm[]>(() => {
     // access rooms() to establish dependency on room/sensor updates
     const roomsSnapshot = this.rooms();
@@ -155,54 +166,121 @@ isChartNameTaken(name: string, excludeId?: string): boolean {
   });
 
 
-  private buildChartCardVm(chart: CustomChart): DashboardChartCardVm {
-    // only consider rooms that are both selected and online
-    const candidates = this.rooms().filter(
-      (room) => chart.roomIds.includes(room.id) && room.status === 'online',
-    );
-
-    // find highest `to` value across ranges so the matching range can be inclusive
-    const maxTo = chart.ranges.reduce((m, r) => Math.max(m, r.to), -Infinity);
-
-    const segments = chart.ranges.map((range) => {
-      const isInclusive = range.to === maxTo;
-      const count = candidates.filter((room) =>
-        this.isRoomInRange(room, chart.sensorType, range, isInclusive),
-      ).length;
-
-      return {
-        label: range.name,
-        value: count,
-        color: range.color,
-      };
-    });
-
-    const legend: DonutLegendItem[] = chart.ranges.map((r, idx) => {
-      const seg = segments[idx];
-      // use same inclusive logic for boundary label
-      const bound = r.to === maxTo ? `≤${r.to}` : `<${r.to}`;
-      return {
-        label: r.name,
-        subLabel: bound,
-        value: seg.value,
-        color: r.color,
-      };
-    });
-
-    const totalRooms = segments.reduce((sum, segment) => sum + segment.value, 0);
-
+ private buildChartCardVm(chart: CustomChart): DashboardChartCardVm {
+  if (!chart.ranges.length) {
     return {
       id: chart.id,
       title: chart.name,
       subtitle: this.getSensorLabel(chart.sensorType),
-      segments,
-      legend,
-      centerValue: totalRooms,
+      segments: [],
+      legend: [],
+      centerValue: 0,
       centerLabel: 'rooms',
-      footerText: `${totalRooms} rooms monitored`,
+      footerText: 'Room ranges not configured',
+      hasData: false,
+      rangesConfigured: false,
+      emptyStateMessage: 'Room Ranges Not Set!',
     };
   }
 
+  const onlineRooms = this.rooms().filter(
+    (room) => chart.roomIds.includes(room.id) && room.status === 'online'
+  );
+
+  const segments = chart.ranges.map((range) => {
+    const count = onlineRooms.filter((room) => {
+      const sensor = getSensor(room, chart.sensorType);
+      if (!sensor) return false;
+
+      const matchedRange = getMatchedRange(sensor.value, chart.ranges);
+      return matchedRange?.name === range.name;
+    }).length;
+
+    return {
+      label: range.name,
+      value: count,
+      color: range.color,
+    };
+  });
+
+  const legend = chart.ranges.map((range, index) => ({
+    label: range.name,
+    subLabel:
+      index === chart.ranges.length - 1 ? `≤${range.to}` : `<${range.to}`,
+    value: segments[index].value,
+    color: range.color,
+  }));
+
+  const totalRooms = segments.reduce((sum, item) => sum + item.value, 0);
+
+  const hasData = totalRooms > 0;
+
+  return {
+    id: chart.id,
+    title: chart.name,
+    subtitle: this.getSensorLabel(chart.sensorType),
+    segments,
+    legend,
+    centerValue: totalRooms,
+    centerLabel: 'rooms',
+    footerText: `${totalRooms} ${totalRooms === 1 ? 'room' : 'rooms'} monitored`,
+    hasData,
+    rangesConfigured: true,
+    emptyStateMessage: hasData ? undefined : 'No rooms in any range right now.',
+  };
+}
+
+  clearActionError(): void {
+    this.actionError.set(null);
+  }
+
+  private generateChartId(name: string): string {
+    const slug = name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24);
+
+    return `chart-${slug || 'custom'}-${Date.now()}`;
+  }
+
+  private runChartMutation(mutate: () => void, errorMessage: string): boolean {
+    const previousCharts = this.customCharts();
+    const previousOrder = this.chartOrder();
+
+    this.actionLoading.set(true);
+    this.actionError.set(null);
+
+    try {
+      mutate();
+      this.persist();
+      return true;
+    } catch {
+      this.customCharts.set(previousCharts);
+      this.chartOrder.set(previousOrder);
+      this.actionError.set(errorMessage);
+      return false;
+    } finally {
+      this.actionLoading.set(false);
+    }
+  }
+  private getStoredOrder(): string[] | null {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.chartOrder);
+      return raw ? (JSON.parse(raw) as string[]) : null;
+    } catch {
+      return null;
+    }
+  }
+  private getStoredCharts(): CustomChart[] | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.customCharts);
+    return raw ? (JSON.parse(raw) as CustomChart[]) : null;
+  } catch {
+    return null;
+  }
+}
   readonly totalRooms = computed(() => this.rooms().length);
 
 readonly onlineRooms = computed(
@@ -252,4 +330,99 @@ readonly roomStatusLegend = computed<DonutLegendItem[]>(() => [
     subLabel: `(${this.offlinePercentage()}%)`
   }
 ]);
+
+readonly roomStatusLastUpdatedLabel = computed(() =>
+  this.formatRelativeTime(this.lastRealtimeUpdateAt())
+);
+
+applySensorUpdate(event: {
+  roomId: string;
+  sensorType: SensorType;
+  value: number;
+  unit: string;
+  timestamp: string;
+}): void {
+  const updatedAt = Date.parse(event.timestamp) || Date.now();
+
+  this.rooms.update((rooms) =>
+    rooms.map((room) => {
+      if (room.id !== event.roomId) {
+        return room;
+      }
+
+      return {
+        ...room,
+        sensors: room.sensors.map((sensor) =>
+          sensor.type === event.sensorType
+            ? {
+                ...sensor,
+                value: event.value,
+                unit: event.unit,
+              }
+            : sensor
+        ),
+      };
+    })
+  );
+
+  this.roomLastUpdatedAt.update((map) => ({
+    ...map,
+    [event.roomId]: updatedAt,
+  }));
+  this.lastRealtimeUpdateAt.set(updatedAt);
+}
+
+applyRoomStatusUpdate(event: {
+  roomId: string;
+  status: 'online' | 'offline';
+  timestamp: string;
+}): void {
+  const updatedAt = Date.parse(event.timestamp) || Date.now();
+
+  this.rooms.update((rooms) =>
+    rooms.map((room) =>
+      room.id === event.roomId
+        ? {
+            ...room,
+            status: event.status,
+          }
+        : room
+    )
+  );
+
+  this.roomLastUpdatedAt.update((map) => ({
+    ...map,
+    [event.roomId]: updatedAt,
+  }));
+  this.lastRealtimeUpdateAt.set(updatedAt);
+}
+
+getRoomLastUpdatedLabel(roomId: string): string {
+  // ensure this method is reactive when called from computed/template
+  this.now();
+  const updatedAt = this.roomLastUpdatedAt()[roomId] ?? null;
+  return this.formatRelativeTime(updatedAt);
+}
+
+private formatRelativeTime(timestamp: number | null): string {
+  this.now();
+
+  if (!timestamp) {
+    return 'Waiting for live updates';
+  }
+
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+
+  if (diffSeconds < 5) return 'Just now';
+  if (diffSeconds < 60) return `${diffSeconds}s ago`;
+
+  const minutes = Math.floor(diffSeconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
 }

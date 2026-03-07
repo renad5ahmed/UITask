@@ -1,0 +1,41 @@
+<div class="grid w-100">
+  <div class="col-3">
+    <app-kpi-card
+      title="Total Rooms"
+      [value]="totalRooms"
+      [style]="{ width: '270px' }"
+      trendType="up"
+      trendText="4.2%"
+      hintText="vs last month"
+    />
+  </div>
+  <div class="col-3">
+    <app-kpi-card
+      title="Online"
+      [value]="onlineRooms"
+      [style]="{ width: '270px' }"
+      trendType="up"
+      trendText="2.1%"
+      hintText="81% uptime"
+    />
+  </div>
+  <div class="col-3">
+    <app-kpi-card
+      title="Offline"
+      [value]="offlineRooms"
+      [style]="{ width: '270px ' }"
+      trendType="down"
+      trendText="1.8%"
+      hintText="19% of total"
+    />
+  </div>
+  <div class="col-3">
+    <app-kpi-card
+      title="Active Alerts"
+      [value]="12"
+      [style]="{ width: '270px' }"
+      trendText="+3 new"
+      hintText="since yesterday"
+    />
+  </div>
+</div>

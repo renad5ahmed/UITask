@@ -24,8 +24,8 @@ import {
   RoomOption,
   SensorType,
   SensorTypeOption,
-} from '../../core/models/dashboard.model';
-import { DashboardService } from '../../core/services/dashboard.service';
+} from '../../../../core/models/dashboard.model';
+import { DashboardService } from '../../../../core/services/dashboard.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';

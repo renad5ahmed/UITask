@@ -1,0 +1,345 @@
+<p-dialog
+  [visible]="visible()"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '62rem' }"
+  styleClass="list-view-dialog"
+  (onHide)="close()"
+>
+  <ng-template pTemplate="header">
+    <div class="list-view-header w-full flex align-items-start justify-content-between">
+      <div class="flex align-items-start gap-3">
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="close()"
+          aria-label="Back"
+        >
+          <i class="pi pi-arrow-left"></i>
+        </button>
+
+        <div>
+          <div class="text-900 font-semibold text-xl">
+            {{ chart()?.name }} — List View
+          </div>
+
+          <div class="text-500 text-sm mt-1">
+            Sensor:
+            {{ chart() ? getSensorLabel(chart()!.sensorType) : '' }}
+            ·
+            {{ filteredRows().length }} rooms tracked
+          </div>
+        </div>
+      </div>
+
+      <div class="flex align-items-center gap-2">
+        <span class="live-badge">Live</span>
+
+        <button
+          type="button"
+          class="export-btn"
+          [disabled]="!filteredRows().length"
+          (click)="exportSpreadsheet()"
+        >
+          <i class="pi pi-download"></i>
+          Export
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="close()"
+          aria-label="Close"
+        >
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="list-view-content">
+    <div class="list-view-toolbar flex gap-3 mb-3">
+      <span class="p-input-icon-left flex-1">
+        <i class="pi pi-search"></i>
+        <input
+          pInputText
+          class="w-full"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          placeholder="Search rooms..."
+        />
+      </span>
+
+      <p-dropdown
+        styleClass="list-filter"
+        [options]="rangeOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="rangeFilter()"
+        (ngModelChange)="rangeFilter.set($event)"
+        placeholder="Range"
+      >
+      </p-dropdown>
+
+      <p-dropdown
+        styleClass="list-filter"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+        placeholder="Status"
+      >
+      </p-dropdown>
+    </div>
+
+    <p-table
+      [value]="filteredRows()"
+      paginator="true"
+      [rows]="5"
+      [rowsPerPageOptions]="[5,10, 20, 50]"
+      styleClass="list-view-table"
+      [tableStyle]="{ 'min-width': '100%' }"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>ROOM</th>
+          <th>CURRENT READING</th>
+          <th>RANGE</th>
+          <th>TREND</th>
+          <th>LAST UPDATED</th>
+          <th></th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-row>
+        <tr>
+          <td>
+            <div class="flex align-items-center gap-2 text-900 font-medium">
+              <i class="pi pi-home text-500 text-xs"></i>
+              {{ row.roomName }}
+            </div>
+          </td>
+
+          <td>
+            <div class="text-900 font-medium">
+              {{ row.reading }} {{ row.unit }}
+            </div>
+            <div class="text-400 text-xs">{{ row.lastUpdated }}</div>
+          </td>
+
+          <td>
+            <p
+              class="range-pill"
+              [ngStyle]="{
+                background: row.rangeColor + '22',
+                color: row.rangeColor
+              }"
+            >
+              <span
+                class="range-pill__dot"
+                [ngStyle]="{ background: row.rangeColor }"
+              ></span>
+              {{ row.rangeName }}
+            </p>
+          </td>
+
+          <td>
+            <span
+              class="trend-text"
+              [ngClass]="{
+                'trend-text--up': row.trendDirection === 'up',
+                'trend-text--down': row.trendDirection === 'down',
+                'trend-text--stable': row.trendDirection === 'stable'
+              }"
+            >
+              <i
+                class="pi"
+                [ngClass]="{
+                  'pi-arrow-up': row.trendDirection === 'up',
+                  'pi-arrow-down': row.trendDirection === 'down',
+                  'pi-minus': row.trendDirection === 'stable'
+                }"
+              ></i>
+              {{ row.trendText }}
+            </span>
+          </td>
+
+          <td class="text-400">
+            {{ row.lastUpdated }}
+          </td>
+
+          <td class="text-right">
+            <button
+              type="button"
+              class="details-link-btn"
+              (click)="openRoomDetails(row.roomId)"
+            >
+              Details <span class="ml-1">›</span>
+            </button>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6">
+            <div class="table-empty-state">
+              {{ emptyTableMessage() }}
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <div class="list-view-footer flex justify-content-between align-items-center mt-3" *ngIf="rows().length">
+      <div class="flex align-items-center gap-3 flex-wrap">
+        <div
+          class="summary-item"
+          *ngFor="let item of summary()"
+        >
+          <span
+            class="summary-dot"
+            [ngStyle]="{ background: item.color }"
+          ></span>
+          {{ item.label }}: {{ item.count }}
+        </div>
+      </div>
+
+      <div class="text-400 text-sm">
+        Showing {{ filteredRows().length }} of {{ rows().length }} rooms · Updates live
+      </div>
+    </div>
+  </div>
+</p-dialog>
+
+<p-dialog
+  [visible]="showRoomDetailsDialog()"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '34rem' }"
+  styleClass="room-details-dialog"
+  (onHide)="closeRoomDetails()"
+>
+  <ng-template pTemplate="header">
+    <div class="list-view-header w-full flex align-items-start justify-content-between">
+      <div class="flex align-items-start gap-3">
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="closeRoomDetails()"
+          aria-label="Back"
+        >
+          <i class="pi pi-arrow-left"></i>
+        </button>
+
+        <div>
+          <div class="text-900 font-semibold text-xl">
+            {{ selectedRoom()?.name }}
+          </div>
+
+          <div class="text-500 text-sm mt-1">
+            Floor {{ selectedRoom()?.floor }} ·
+            <span [ngClass]="selectedRoom()?.status" class="status text-capitalize">
+              {{ selectedRoom()?.status }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="closeRoomDetails()"
+        aria-label="Close"
+      >
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </ng-template>
+
+  <div class="room-details-content" *ngIf="selectedRoom() as room">
+    <div class="details-hero-card mb-3">
+      <div class="text-500 text-sm mb-2">Current Reading</div>
+
+      <div class="flex align-items-end justify-content-center gap-2 mb-3">
+        <span class="details-reading">
+          {{ selectedRoomSensor()?.value }}
+        </span>
+        <span class="details-unit">
+          {{ selectedRoomSensor()?.unit }}
+        </span>
+      </div>
+
+      <p
+        class="range-pill"
+        *ngIf="selectedRoomRange() as range"
+        [ngStyle]="{
+          background: range.color + '22',
+          color: range.color
+        }"
+      >
+        <span
+          class="range-pill__dot"
+          [ngStyle]="{ background: range.color }"
+        ></span>
+        {{ range.name }}
+      </p>
+    </div>
+
+    <div class="details-grid mb-3">
+      <div class="details-info-card">
+        <div class="details-label">Room ID</div>
+        <div class="details-value">{{ room.id }}</div>
+      </div>
+
+      <div class="details-info-card">
+        <div class="details-label">Sensor Type</div>
+        <div class="details-value">
+          {{ chart() ? getSensorLabel(chart()!.sensorType) : '' }}
+        </div>
+      </div>
+
+      <div class="details-info-card">
+        <div class="details-label">Status</div>
+        <div
+          class="details-value status text-capitalize"
+          [ngClass]="room.status"
+        >
+          {{ room.status }}
+        </div>
+      </div>
+
+      <div class="details-info-card">
+        <div class="details-label">Last Updated</div>
+        <div class="details-value">
+          {{ getSelectedRoomLastUpdatedLabel() }}
+        </div>
+      </div>
+    </div>
+
+    <div class="details-sensors-card">
+      <div class="text-900 font-semibold mb-3">All Sensors</div>
+
+      <div
+        class="sensor-row"
+        *ngFor="let sensor of room.sensors"
+      >
+        <div class="sensor-row__left">
+          <div class="sensor-dot"></div>
+          <span>{{ getSensorLabel(sensor.type) }}</span>
+        </div>
+
+        <div class="sensor-row__value">
+          {{ sensor.value }} {{ sensor.unit }}
+        </div>
+      </div>
+    </div>
+  </div>
+</p-dialog>

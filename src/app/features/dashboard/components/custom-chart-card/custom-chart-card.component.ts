@@ -3,7 +3,6 @@ import {
   EventEmitter,
   Input,
   Output,
-  computed,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
@@ -12,7 +11,7 @@ import { ChartModule } from 'primeng/chart';
 import {
   DonutChartComponent,
   DonutSegment,
-} from '../donut-chart/donut-chart.component';
+} from '../../../../shared/donut-chart/donut-chart.component';
 import { MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 export interface DonutLegendItem {
@@ -39,7 +38,7 @@ export interface DonutLegendItem {
 export class CustomChartCardComponent {
   @Input() title = '';
   @Input() subtitle = '';
-
+  @Input() showDragHandle = true;
   @Input({ required: true }) segments: DonutSegment[] = [];
   @Input() legend: DonutLegendItem[] = [];
 
@@ -52,6 +51,10 @@ export class CustomChartCardComponent {
   @Input() hasButton = true;
   @Input() roomStatus = false;
   @Input() showListView = true;
+  @Input() hasData = true;
+  @Input() rangesConfigured = true;
+  @Input() emptyStateMessage = 'No rooms in any range right now.';
+  @Input() lastUpdatedLabel = 'Waiting for live updates';
 
   @Output() menuClick = new EventEmitter<void>();
   @Output() listViewClick = new EventEmitter<void>();

@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
-import { Room } from '../../core/models/dashboard.model';
+import { Room } from '../../../../core/models/dashboard.model';
 
 @Component({
   selector: 'app-temp-chart',
@@ -45,4 +45,15 @@ export class TempChartComponent {
       ]
     };
   });
+  chartOptions = {
+  plugins: {
+    legend: {
+      display: false
+    },  tooltip: { enabled: true }}, scales: {
+    y: {
+     ticks: {
+        display: false
+      }
+    }}
+};
 }

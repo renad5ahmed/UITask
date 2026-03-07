@@ -1,0 +1,80 @@
+.chart-card-body {
+  position: relative;
+}
+
+.chart-drag-handle {
+  position: absolute;
+  left: -0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  inline-size: 0.9rem;
+  block-size: 1.4rem;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  cursor: grab;
+  opacity: 0.75;
+}
+
+.chart-drag-handle::before {
+  content: '';
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  background-image:
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px),
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px),
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px),
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px),
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px),
+    radial-gradient(circle, #cbd5e1 1.2px, transparent 1.3px);
+  background-repeat: no-repeat;
+  background-position:
+    0 1px,
+    4px 1px,
+    0 7px,
+    4px 7px,
+    0 13px,
+    4px 13px;
+}
+
+.chart-drag-handle:hover {
+  opacity: 1;
+}
+
+.chart-drag-handle:active {
+  cursor: grabbing;
+}
+
+.card-empty-state {
+  min-height: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #64748b;
+}
+
+.card-empty-state i {
+  font-size: 1.2rem;
+  color: #94a3b8;
+}
+
+.card-empty-state__title {
+  font-weight: 600;
+  color: #334155;
+}
+
+.card-empty-state__text {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.card-empty-state--warning i {
+  color: #d97706;
+}
+
+.card-empty-state--warning .card-empty-state__title {
+  color: #9a3412;
+}

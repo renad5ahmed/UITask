@@ -1,10 +1,10 @@
-import { DonutLegendItem } from "../../shared/custom-chart-card/custom-chart-card.component";
+import { DonutLegendItem } from "../../features/dashboard/components/custom-chart-card/custom-chart-card.component";
 import { DonutSegment } from "../../shared/donut-chart/donut-chart.component";
 
 export type RoomStatus = 'online' | 'offline';
 export type SensorType = 'temperature' | 'humidity' | 'co2';
 
-export interface RoomSensor {//sensor
+export interface RoomSensor {
   type: SensorType;
   value: number;
   unit: string;
@@ -35,7 +35,7 @@ export interface SensorBounds {
   humidity: SensorBound;
   co2: SensorBound;
 }
-export interface DashboardData {//mockdata
+export interface DashboardData {
   rooms: Room[];
   customCharts: CustomChart[];
   chartOrder: string[];
@@ -63,12 +63,6 @@ export interface CreateCustomChart {
   ranges: ChartRange[];
 }
 
-export interface RoomOption {
-  label: string;
-  value: string;
-  sensors: SensorType[];
-}
-
 export interface SensorTypeOption {
   label: string;
   value: SensorType;
@@ -83,4 +77,7 @@ export interface DashboardChartCardVm {
   centerValue: number;
   centerLabel: string;
   footerText: string;
+  hasData: boolean;
+  rangesConfigured: boolean;
+  emptyStateMessage?: string;
 }
