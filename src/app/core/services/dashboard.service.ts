@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
 import { ChartRange, CreateCustomChart, CustomChart, DashboardChartCardVm, DashboardData, Room, RoomOption, SensorBounds, SensorType} from '../models/dashboard.model';
 import { MockDataService } from './mock-data.service';
 import { DonutLegendItem } from '../../features/dashboard/components/custom-chart-card/custom-chart-card.component';
@@ -10,7 +10,7 @@ const STORAGE_KEYS = {
 } as const;
 
 @Injectable({ providedIn: 'root' })
-export class DashboardService {
+export class DashboardService implements OnDestroy {
   private readonly mockDataService = inject(MockDataService);
   readonly rooms = signal<Room[]>([]);
   readonly customCharts = signal<CustomChart[]>([]);
@@ -23,11 +23,16 @@ export class DashboardService {
   readonly loadError = signal<string | null>(null);
   readonly actionLoading = signal(false);
   readonly actionError = signal<string | null>(null);
+  private readonly clockIntervalId: number;
 
   constructor() {
-    window.setInterval(() => {
+    this.clockIntervalId = window.setInterval(() => {
       this.now.set(Date.now());
     }, 1000);
+  }
+
+  ngOnDestroy(): void {
+    window.clearInterval(this.clockIntervalId);
   }
 
  readonly orderedCharts = computed(() => {

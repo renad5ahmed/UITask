@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   EventEmitter,
   Input,
   OnChanges,
@@ -8,6 +9,7 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -75,6 +77,7 @@ type CustomChartForm = FormGroup<{
 export class AddCustomChartComponent implements OnChanges {
   private readonly dashboardService = inject(DashboardService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   @Input({ required: true }) visible = true;
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -177,13 +180,16 @@ export class AddCustomChartComponent implements OnChanges {
 
   constructor() {
     // keep sensorType in sync if room selection changes
-    this.form.get('roomIds')?.valueChanges.subscribe(() => {
-      const available = this.sensorTypeOptions.map((o) => o.value);
-      const current = this.form.get('sensorType')?.value;
-      if (current && !available.includes(current)) {
-        this.form.get('sensorType')?.setValue(null);
-      }
-    });
+    this.form
+      .get('roomIds')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const available = this.sensorTypeOptions.map((o) => o.value);
+        const current = this.form.get('sensorType')?.value;
+        if (current && !available.includes(current)) {
+          this.form.get('sensorType')?.setValue(null);
+        }
+      });
   }
   ngOnChanges(changes: SimpleChanges): void {
     const becameVisible =
