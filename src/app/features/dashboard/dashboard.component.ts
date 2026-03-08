@@ -11,7 +11,7 @@ import { ListViewDialogComponent } from "./components/list-view-dialog/list-view
 import { DashboardKpiComponent } from './components/dashboard-kpi/dashboard-kpi.component';
 import { DashboardOverviewComponent } from './components/dashboard-overview/dashboard-overview.component';
 import { DashboardChartsGridComponent } from './components/dashboard-charts-grid/dashboard-charts-grid.component';
-// Component structure refactored into modular child components
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -57,7 +57,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.realtimeDataService.stopSimulation();
   }
 
-  // Chart dialog handlers
   onAddChartClick(): void {
     this.dashboardService.clearActionError();
     this.chartDialogService.openAddDialog();

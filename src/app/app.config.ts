@@ -8,4 +8,3 @@ import { provideHttpClient } from '@angular/common/http';
 export const appConfig: ApplicationConfig = {
   providers: [provideRouter(routes),provideAnimations(), provideHttpClient(),]
 };
-// ng generate class dashboard --type=model

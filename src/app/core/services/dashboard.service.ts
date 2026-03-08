@@ -403,7 +403,6 @@ applyRoomStatusUpdate(event: {
 }
 
 getRoomLastUpdatedLabel(roomId: string): string {
-  // ensure this method is reactive when called from computed/template
   this.now();
   const updatedAt = this.roomLastUpdatedAt()[roomId] ?? null;
   return this.formatRelativeTime(updatedAt);
